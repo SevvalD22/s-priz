@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sadece Sen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            width: 100vw;
+            min-height: 100vh;
+            background-color: #111;
+            color: #fff;
+            overflow-x: hidden;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            padding: 40px;
+        }
+
+        /* Final ekranı için kapsayıcı */
+        .wrapper {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 { margin-bottom: 20px; color: #ff5c8d; }
+
+        button {
+            padding: 12px 20px;
+            margin-top: 20px;
+            background: #ff5c8d;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #ff3366; }
+
+        .option {
+            display: block;
+            background: #222;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid #333;
+        }
+
+        .option:hover { background: #333; border-color: #ff5c8d; }
+
+        .hidden { display: none; }
+
+        #sentence {
+            margin-top: 20px;
+            font-style: italic;
+            color: #ffb3c1;
+            min-height: 24px;
+        }
+
+        /* Ortadaki yazı */
+        .center-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 42px;
+            font-weight: bold;
+            z-index: 10;
+            pointer-events: none;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.9);
+            width: 100%;
+        }
+
+        /* Fotoğraf alanı */
+        .photos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .photos img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 10px;
+            opacity: 0;
+            animation: fade 0.8s forwards;
+            background-color: #222;
+        }
+
+        @keyframes fade {
+            from { opacity: 0; transform: scale(0.9); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="game">
+    <h1>Bu site sadece seni tanıyor ❤️</h1>
+    <p id="question" style="font-size: 20px; margin-bottom: 20px;"></p>
+    <div id="options"></div>
+    <p id="sentence"></p>
+    <button id="nextBtn" class="hidden">Devam</button>
+</div>
+
+<script>
+const questions = [
+    {
+        q: "İlk buluşmamızda ne yaptık?",
+        options: ["Sinemaya gittik", "Uzun uzun yürüdük", "Kahve içtik", "Yemek yedik"],
+        answer: 2,
+        text: "Çünkü sen benim hayatımda "
+    },
+    {
+        q: "Senin yanındayken hangi moda geçiyorum?",
+        options: ["Alarm modu", "Performans modu", "Sessiz mod", "Otomatik / Rahat Mod"],
+        answer: 3,
+        text: "kendim olabildiğim, "
+    },
+    {
+        q: "Kötü bir gün geçirdiğimde bana en iyi gelen şey ne?",
+        options: ["Uzun uzun konuşmak", "Yalnız kalmak", "Kahve içmek", "Sarılmak"],
+        answer: 3,
+        text: "yanında güvende hissettiğim, "
+    },
+    {
+        q: "Senin yanındayken en çok ne yapmayı seviyorum?",
+        options: ["Sürekli konuşmayı", "Bir şeyler planlamayı", "Telefona bakmayı", "Hiçbir şey yapmadan yanında olmayı"],
+        answer: 3,
+        text: "huzur bulduğum, "
+    },
+    {
+        q: "Sence beni en çok hangi halimle seviyorsun?",
+        options: ["Dışarı çıkmaya hazırlanmış halimle", "Neşeli halimle", "En şık halimle", "Makyajsız ev halimle"],
+        answer: 3,
+        text: "gerçek halimle sevildiğim, "
+    },
+    {
+        q: "Beraberken en çok yaptığımız şey ne?",
+        options: ["Gelecek planı yapmak", "Sessiz kalmak", "Telefona bakmak", "Sürekli gülüşmemiz"],
+        answer: 3,
+        text: "geleceğimi birlikte kurmak istediğim "
+    },
+    {
+        q: "Tüm bu soruların sonunda söylemek istediğim şey ne?",
+        options: ["Seni seviyorum", "İyi ki varsın", "Ben seni seçiyorum", "Hepsi"],
+        answer: 3,
+        text: "tek insansın AŞKIMMM."
+    }
+];
+
+let current = 0;
+let sentence = "";
+
+const questionEl = document.getElementById("question");
+const optionsEl = document.getElementById("options");
+const sentenceEl = document.getElementById("sentence");
+const nextBtn = document.getElementById("nextBtn");
+
+function loadQuestion() {
+    questionEl.innerText = questions[current].q;
+    optionsEl.innerHTML = "";
+    nextBtn.classList.add("hidden");
+
+    questions[current].options.forEach((opt, i) => {
+        const div = document.createElement("div");
+        div.className = "option";
+        div.innerText = opt;
+        div.onclick = () => selectAnswer(i);
+        optionsEl.appendChild(div);
+    });
+}
+
+function selectAnswer(i) {
+    if (i === questions[current].answer) {
+        // Cümleyi oluştur
+        let currentText = questions[current].text;
+        sentence += currentText;
+        sentenceEl.innerText = sentence;
+        nextBtn.classList.remove("hidden");
+    } else {
+        alert("Olmadı 😄 Bir daha dene");
+    }
+}
+
+nextBtn.onclick = () => {
+    current++;
+    if (current < questions.length) {
+        loadQuestion();
+    } else {
+        showFinal();
+    }
+};
+function showFinal() {
+    let imagesHTML = "";
+    for (let i = 1; i <= 22; i++) {
+        // Bu sürüm hem normal isimlendirmeyi hem de hatalı çift uzantıyı dener
+        imagesHTML += `
+            <img src="photo/jpg${i}.jpg" 
+                 onerror="this.onerror=null; this.src='photo/jpg${i}.jpg.jpg';" 
+                 style="animation-delay:${i * 0.1}s; border: 1px solid #333;">
+        `;
+    }
+
+    document.body.innerHTML = `
+        <div class="wrapper">
+            <div class="center-text">İyiki Biziz ❤️</div>
+            <div class="photos">
+                ${imagesHTML}
+            </div>
+            <p style="padding: 40px; font-size: 22px; color: #ffb3c1; font-weight: bold;">
+                ${sentence}
+            </p>
+        </div>
+    `;
+}
+
+
+// Oyunu başlat
+loadQuestion();
+</script>
+
+</body>
+</html>
